@@ -6,6 +6,7 @@
 
 namespace clange_me {
 
+// Creates the one and only copy of the mod
 ClangeMeMod &ClangeMeMod::instance() {
     static ClangeMeMod instance;
     return instance;
@@ -13,57 +14,51 @@ ClangeMeMod &ClangeMeMod::instance() {
 
 ClangeMeMod::ClangeMeMod() : mSelf(*ll::mod::NativeMod::current()) {}
 
+// Runs when the launcher loads the mod
 bool ClangeMeMod::load() {
     auto &self = getSelf();
-    self.getLogger().debug("Loading...");
 
     std::error_code ec;
     std::filesystem::create_directories(self.getDataDir(), ec);
     if (ec) {
-        self.getLogger().error("Failed to create data directory {}: {}", self.getDataDir().string(),
-                               ec.message());
+        self.getLogger().error("No data folder: {}", ec.message());
         return false;
     }
-
     std::filesystem::create_directories(self.getConfigDir(), ec);
     if (ec) {
-        self.getLogger().error("Failed to create config directory {}: {}",
-                               self.getConfigDir().string(), ec.message());
+        self.getLogger().error("No config folder: {}", ec.message());
         return false;
     }
 
+    // Read the settings file (config.json)
     mConfigFile.emplace();
     if (!mConfigFile->load()) {
-        self.getLogger().warn("Failed to load typed config");
+        self.getLogger().warn("Failed to load config");
         return false;
     }
     mConfig = mConfigFile->value();
 
-    self.getLogger().info("Loaded {} from {}", self.getName(), self.getModDir().string());
+    self.getLogger().info("Reffin's optimiser loaded!");
     return true;
 }
 
+// Runs before the game starts. Hooks will go here later
 bool ClangeMeMod::enable() {
-    auto &self = getSelf();
-    self.getLogger().debug("Enabling...");
     if (!mConfig.enabled) {
-        self.getLogger().info("clange_me is disabled by config");
+        getSelf().getLogger().info("Optimiser is turned off in config");
         return true;
     }
-
-    self.getLogger().info("Config message: {}", mConfig.message);
+    getSelf().getLogger().info("Reffin's optimiser enabled");
     return true;
 }
 
+// Runs when the game closes. Undo hooks here
 bool ClangeMeMod::disable() {
-    getSelf().getLogger().debug("Disabling...");
-    // Undo enable-time state here.
     return true;
 }
 
+// Final cleanup
 bool ClangeMeMod::unload() {
-    getSelf().getLogger().debug("Unloading...");
-    // Release load-time resources here.
     mConfigFile.reset();
     return true;
 }
